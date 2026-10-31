@@ -584,7 +584,7 @@
               <input id="couponCode" type="text" placeholder="Enter coupon code" aria-label="Coupon code" style="flex:1;min-width:160px;padding:11px 12px;border:1px solid var(--line);border-radius:var(--radius);text-transform:uppercase" />
               <button id="applyCoupon" type="button" class="btn small">Apply</button>
             </div>
-            <p id="couponMessage" role="status" style="font-size:11px;margin:7px 0 0;color:var(--muted)">Use PRAMIK to get NPR 100 off.</p>
+            <p id="couponMessage" role="status" style="font-size:11px;margin:7px 0 0;color:var(--muted)">Use PRAMIK to get 100% off your order.</p>
             <p class="cod">Payment method: Cash on Delivery</p>
           </div>
           <div id="formError" class="error-box hidden" style="margin-top:16px" role="alert"></div>
@@ -738,9 +738,9 @@
     const cartTotal = () => cart.reduce((s, l) => s + l.unitPrice * l.quantity, 0);
     const cartCount = () => cart.reduce((s, l) => s + l.quantity, 0);
     const PRAMIK_COUPON = 'PRAMIK';
-    const PRAMIK_DISCOUNT = 100;
+    const PRAMIK_DISCOUNT_PERCENT = 100;
     let appliedCoupon = '';
-    const discountTotal = () => appliedCoupon === PRAMIK_COUPON ? Math.min(PRAMIK_DISCOUNT, cartTotal()) : 0;
+    const discountTotal = () => appliedCoupon === PRAMIK_COUPON ? Math.round(cartTotal() * PRAMIK_DISCOUNT_PERCENT / 100) : 0;
     const payableTotal = () => Math.max(0, cartTotal() - discountTotal());
 
     function renderCheckoutSummary() {
@@ -759,11 +759,11 @@
       const message = $('#couponMessage');
       if (entered === PRAMIK_COUPON) {
         appliedCoupon = PRAMIK_COUPON;
-        message.textContent = 'PRAMIK applied — NPR 100 off your order.';
+        message.textContent = 'PRAMIK applied — 100% off! Your order is free.';
         message.style.color = 'var(--accent)';
       } else {
         appliedCoupon = '';
-        message.textContent = entered ? 'Invalid coupon code. Please try again.' : 'Enter PRAMIK to get NPR 100 off.';
+        message.textContent = entered ? 'Invalid coupon code. Please try again.' : 'Enter PRAMIK to get 100% off your order.';
         message.style.color = 'var(--danger)';
       }
       renderCheckoutSummary();

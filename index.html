@@ -580,6 +580,11 @@
           <div class="summary">
             <h2>Order summary</h2>
             <dl id="checkoutSummary"></dl>
+            <div class="coupon-entry" style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+              <input id="couponCode" type="text" placeholder="Enter coupon code" aria-label="Coupon code" style="flex:1;min-width:160px;padding:11px 12px;border:1px solid var(--line);border-radius:var(--radius);text-transform:uppercase" />
+              <button id="applyCoupon" type="button" class="btn small">Apply</button>
+            </div>
+            <p id="couponMessage" role="status" style="font-size:11px;margin:7px 0 0;color:var(--muted)">Use PRAMIK to get NPR 100 off.</p>
             <p class="cod">Payment method: Cash on Delivery</p>
           </div>
           <div id="formError" class="error-box hidden" style="margin-top:16px" role="alert"></div>
@@ -732,6 +737,37 @@
     let cart = [];
     const cartTotal = () => cart.reduce((s, l) => s + l.unitPrice * l.quantity, 0);
     const cartCount = () => cart.reduce((s, l) => s + l.quantity, 0);
+    const PRAMIK_COUPON = 'PRAMIK';
+    const PRAMIK_DISCOUNT = 100;
+    let appliedCoupon = '';
+    const discountTotal = () => appliedCoupon === PRAMIK_COUPON ? Math.min(PRAMIK_DISCOUNT, cartTotal()) : 0;
+    const payableTotal = () => Math.max(0, cartTotal() - discountTotal());
+
+    function renderCheckoutSummary() {
+      const s = $('#checkoutSummary');
+      if (!s) return;
+      s.innerHTML = cart.map((l) => {
+        const p = productById(l.productId);
+        return `<div><dt>${p.name} · ${l.colour}</dt><dd>${l.quantity} × ${money(l.unitPrice)} = <strong>${money(l.quantity * l.unitPrice)}</strong></dd></div>`;
+      }).join('') + `<div><dt>Delivery</dt><dd>Free inside Kathmandu Valley</dd></div>`
+        + (discountTotal() ? `<div><dt>Coupon (${appliedCoupon})</dt><dd>−${money(discountTotal())}</dd></div>` : '')
+        + `<div class="grand"><dt>Total</dt><dd>${money(payableTotal())}</dd></div>`;
+    }
+
+    $('#applyCoupon').addEventListener('click', () => {
+      const entered = $('#couponCode').value.trim().toUpperCase();
+      const message = $('#couponMessage');
+      if (entered === PRAMIK_COUPON) {
+        appliedCoupon = PRAMIK_COUPON;
+        message.textContent = 'PRAMIK applied — NPR 100 off your order.';
+        message.style.color = 'var(--accent)';
+      } else {
+        appliedCoupon = '';
+        message.textContent = entered ? 'Invalid coupon code. Please try again.' : 'Enter PRAMIK to get NPR 100 off.';
+        message.style.color = 'var(--danger)';
+      }
+      renderCheckoutSummary();
+    });
 
     function openCart() {
       $('#cartDrawer').classList.add('open');
@@ -907,11 +943,7 @@
 
     function goToCheckout() {
       if (!cart.length) { toast('Your cart is empty.', true); return; }
-      const s = $('#checkoutSummary');
-      s.innerHTML = cart.map((l) => {
-        const p = productById(l.productId);
-        return `<div><dt>${p.name} · ${l.colour}</dt><dd>${l.quantity} × ${money(l.unitPrice)} = <strong>${money(l.quantity * l.unitPrice)}</strong></dd></div>`;
-      }).join('') + `<div><dt>Delivery</dt><dd>Free inside Kathmandu Valley</dd></div><div class="grand"><dt>Total</dt><dd>${money(cartTotal())}</dd></div>`;
+      renderCheckoutSummary();
       $('#formError').classList.add('hidden');
       showView('view-checkout');
     }
@@ -988,6 +1020,10 @@
           phone: values.phone.trim(),
           email: values.email.trim(),
           location: values.location.trim(),
+          couponCode: appliedCoupon,
+          subtotal: cartTotal(),
+          discountAmount: discountTotal(),
+          total: payableTotal(),
           items: cart.map((l) => {
             const p = productById(l.productId);
             return { name: p.name, colour: l.colour, qty: l.quantity, unit: l.unitPrice };
@@ -1010,12 +1046,14 @@
           <div><dt>Order ID</dt><dd>${orderId}</dd></div>
           ${lines}
           <div><dt>Payment method</dt><dd>Cash on Delivery</dd></div>
-          <div class="grand"><dt>Total</dt><dd>${money(cartTotal())}</dd></div>
+          ${discountTotal() ? `<div><dt>Coupon (${appliedCoupon})</dt><dd>−${money(discountTotal())}</dd></div>` : ''}
+          <div class="grand"><dt>Total</dt><dd>${money(payableTotal())}</dd></div>
         `;
         $('#thanksLead').textContent = `Thank you, ${values.name.split(' ')[0]}. Your order has been received. A receipt was emailed to ${values.email.trim()}.`;
         toast('Order received — a confirmation email is on its way.');
         
         cart = [];
+        appliedCoupon = '';
         renderCartCount(); renderCartUI();
         showView('view-thanks');
         

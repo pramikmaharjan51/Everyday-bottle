@@ -584,7 +584,7 @@
               <input id="couponCode" type="text" placeholder="Enter coupon code" aria-label="Coupon code" style="flex:1;min-width:160px;padding:11px 12px;border:1px solid var(--line);border-radius:var(--radius);text-transform:uppercase" />
               <button id="applyCoupon" type="button" class="btn small">Apply</button>
             </div>
-            <p id="couponMessage" role="status" style="font-size:11px;margin:7px 0 0;color:var(--muted)">Use PRAMIK to get 100% off your order.</p>
+            <p id="couponMessage" role="status" style="font-size:11px;margin:7px 0 0;color:var(--muted)">Available: PRAMIK (100%), WELCOME10 (10%), SAVE500 (Rs. 500), BOTTLE15 (15%).</p>
             <p class="cod">Payment method: Cash on Delivery</p>
           </div>
           <div id="formError" class="error-box hidden" style="margin-top:16px" role="alert"></div>
@@ -737,10 +737,21 @@
     let cart = [];
     const cartTotal = () => cart.reduce((s, l) => s + l.unitPrice * l.quantity, 0);
     const cartCount = () => cart.reduce((s, l) => s + l.quantity, 0);
-    const PRAMIK_COUPON = 'PRAMIK';
-    const PRAMIK_DISCOUNT_PERCENT = 100;
+    const COUPONS = {
+      PRAMIK: { type: 'percent', value: 100, description: '100% off' },
+      WELCOME10: { type: 'percent', value: 10, description: '10% off' },
+      SAVE500: { type: 'fixed', value: 500, description: 'Rs. 500 off' },
+      BOTTLE15: { type: 'percent', value: 15, description: '15% off' },
+    };
     let appliedCoupon = '';
-    const discountTotal = () => appliedCoupon === PRAMIK_COUPON ? Math.round(cartTotal() * PRAMIK_DISCOUNT_PERCENT / 100) : 0;
+    const discountTotal = () => {
+      const coupon = COUPONS[appliedCoupon];
+      if (!coupon) return 0;
+      const amount = coupon.type === 'percent'
+        ? Math.round(cartTotal() * coupon.value / 100)
+        : coupon.value;
+      return Math.min(cartTotal(), amount);
+    };
     const payableTotal = () => Math.max(0, cartTotal() - discountTotal());
 
     function renderCheckoutSummary() {
@@ -757,13 +768,13 @@
     $('#applyCoupon').addEventListener('click', () => {
       const entered = $('#couponCode').value.trim().toUpperCase();
       const message = $('#couponMessage');
-      if (entered === PRAMIK_COUPON) {
-        appliedCoupon = PRAMIK_COUPON;
-        message.textContent = 'PRAMIK applied — 100% off! Your order is free.';
+      if (COUPONS[entered]) {
+        appliedCoupon = entered;
+        message.textContent = `${entered} applied — ${COUPONS[entered].description}.`;
         message.style.color = 'var(--accent)';
       } else {
         appliedCoupon = '';
-        message.textContent = entered ? 'Invalid coupon code. Please try again.' : 'Enter PRAMIK to get 100% off your order.';
+        message.textContent = entered ? 'Invalid coupon code. Please try again.' : 'Enter a coupon code to apply your discount.';
         message.style.color = 'var(--danger)';
       }
       renderCheckoutSummary();
